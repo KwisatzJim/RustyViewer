@@ -198,8 +198,9 @@ preserve alpha where the format supports it. EXIF orientation is applied on load
 Exports contain re-encoded pixels; original EXIF, ICC and other metadata are not
 preserved. GIF/TIFF/ICO are viewed and edited as a single decoded frame/page/image;
 this is not an animation or multipage editor. Images and requested resizes are
-limited to 80 megapixels. Undo retains at most 20 prior revisions, trimming older
-pixel history around a 256 MiB budget (at least one previous revision remains).
+limited to 80 megapixels. Undo keeps up to 20 prior revisions within a 256 MiB
+pixel budget. Slider revisions that share the same pixels count that buffer once.
+The newest undo revision stays available even if it exceeds the budget.
 
 ## Architecture and development
 
