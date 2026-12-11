@@ -12,6 +12,7 @@ use std::{
 
 const MAX_PIXELS: u64 = 80_000_000;
 const HISTORY_BYTES: usize = 256 * 1024 * 1024;
+const HISTORY_REVISIONS: usize = 20;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -178,19 +179,27 @@ impl Editor {
             adjustments,
             id: self.next_id,
         });
-        // Bound pixel history by bytes as well as count. Arc shares pixels for slider-only edits.
-        while self.undo.len() > 1
-            && (self.undo.len() > 20
-                || self
-                    .undo
-                    .iter()
-                    .map(|r| r.image.as_bytes().len())
-                    .sum::<usize>()
-                    > HISTORY_BYTES)
-        {
-            self.undo.remove(0);
-        }
+        self.trim_undo(HISTORY_BYTES);
         Ok(())
+    }
+    fn trim_undo(&mut self, byte_budget: usize) {
+        let mut allocations = HashSet::new();
+        let mut bytes = 0usize;
+        let mut retained = 0;
+
+        // Keep the newest contiguous history. Slider revisions can share the same pixels.
+        for revision in self.undo.iter().rev().take(HISTORY_REVISIONS) {
+            if allocations.insert(Arc::as_ptr(&revision.image)) {
+                bytes = bytes.saturating_add(revision.image.as_bytes().len());
+            }
+            // Keep the newest undo revision even when its pixels exceed the limit.
+            if retained > 0 && bytes > byte_budget {
+                break;
+            }
+            retained += 1;
+        }
+
+        self.undo.drain(..self.undo.len() - retained);
     }
     pub fn adjust(&mut self, value: Adjustments) -> Result<View, String> {
         value.validate()?;
@@ -440,4 +449,76 @@ pub fn batch(
         progress(&result);
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+
+    #[test]
+    fn slider_history_counts_shared_pixels_once_and_keeps_the_count_limit() {
+        let mut editor = Editor::default();
+        editor.paste(DynamicImage::new_rgba8(2, 2), false).unwrap();
+        let changes = HISTORY_REVISIONS + 5;
+        for step in 1..=changes {
+            editor
+                .adjust(Adjustments {
+                    brightness: step as f32 / changes as f32,
+                    ..Adjustments::default()
+                })
+                .unwrap();
+        }
+
+        let bytes = editor.current().unwrap().image.as_bytes().len();
+        editor.trim_undo(bytes);
+
+        assert_eq!(editor.undo.len(), HISTORY_REVISIONS);
+        assert_eq!(editor.undo.first().unwrap().id, 6);
+        let previous = editor.edit("undo", &[]).unwrap();
+        assert_eq!(
+            previous.adjustments.brightness,
+            (changes - 1) as f32 / changes as f32
+        );
+        let restored = editor.edit("redo", &[]).unwrap();
+        assert_eq!(restored.adjustments.brightness, 1.0);
+    }
+
+    #[test]
+    fn byte_budget_counts_distinct_allocations_even_with_identical_pixels() {
+        let mut editor = Editor::default();
+        editor.replace(DynamicImage::new_rgba8(2, 2), None);
+        let first = Arc::new(DynamicImage::new_rgba8(2, 2));
+        let second = Arc::new(DynamicImage::new_rgba8(2, 2));
+
+        for image in [first.clone(), second, first.clone()] {
+            editor.commit(image, Adjustments::default()).unwrap();
+        }
+        editor
+            .commit(
+                Arc::new(DynamicImage::new_rgba8(2, 2)),
+                Adjustments::default(),
+            )
+            .unwrap();
+        editor.trim_undo(2 * first.as_bytes().len());
+
+        let retained: Vec<_> = editor.undo.iter().map(|revision| revision.id).collect();
+        assert_eq!(retained, [2, 3, 4]);
+    }
+
+    #[test]
+    fn byte_budget_keeps_one_oversized_undo_revision() {
+        let mut editor = Editor::default();
+        editor.replace(DynamicImage::new_rgba8(2, 2), None);
+        let image = editor.current().unwrap().image.clone();
+        for _ in 0..3 {
+            editor
+                .commit(image.clone(), Adjustments::default())
+                .unwrap();
+        }
+
+        editor.trim_undo(image.as_bytes().len() - 1);
+
+        assert_eq!(editor.undo.len(), 1);
+        assert_eq!(editor.undo[0].id, 3);
+    }
 }
