@@ -13,8 +13,7 @@ telemetry, advertising, or remote image service.
 Download the installer for your operating system from the
 [latest GitHub release](https://github.com/KwisatzJim/RustyViewer/releases/latest):
 
-- **macOS Apple Silicon:** use the `aarch64` DMG. The locally tested 0.3.1 build
-  requires macOS 27.0. It includes libmpv and its libraries; Homebrew is not required
+- **macOS Apple Silicon:** use the `aarch64` DMG. It requires macOS 27.0. It includes libmpv and its libraries; Homebrew is not required
   on the user's Mac. The packaging check rejects libraries requiring a newer macOS version.
 - **Linux x64:** use the DEB and install it with `sudo apt install ./package.deb`.
   This resolves its system-library dependencies. The local package was tested on
@@ -29,10 +28,10 @@ video packaging has been verified. Recognition currently covers MP4, M4V, MOV,
 WebM, OGV, MKV and AVI. A file's extension does not guarantee that its particular
 encoding can be decoded.
 
-The Mac app has a local ad-hoc signature and is **not Developer ID signed or
-notarized**. On a blocked launch, review **System Settings → Privacy & Security**
-and choose **Open Anyway** if you trust the download. Windows installers are
-unsigned and can show a SmartScreen warning.
+See the release notes for the macOS download’s signing status. Local development
+builds and older releases use an ad-hoc signature. On a blocked launch, review
+**System Settings → Privacy & Security** and choose **Open Anyway** if you trust
+the download. Windows installers are unsigned and can show a SmartScreen warning.
 
 Matching source archives and SHA-256 checksums accompany the release. Mac native
 library sources, patches and recipes are included in the Mac source archive.
