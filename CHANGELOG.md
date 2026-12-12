@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.2] - 2026-12-11
+
+### Fixed
+
+- Keep a contiguous undo history and count shared pixel data only once toward the memory limit.
+
+### Changed
+
+- Update locked dependencies and restore builds with compatible Tauri versions.
+
 ## [0.3.1] - 2026-11-04
 
 ### Fixed

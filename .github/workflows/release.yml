@@ -63,7 +63,7 @@ jobs:
           tagName: __VERSION__
           releaseName: RustyViewer v__VERSION__
           releaseBody: |
-            RustyViewer 0.3.1 fixes macOS 27.0 compatibility by rebuilding SVT-AV1 and libarchive, adds a native-library minimum-version check, and preserves image transparency during contrast adjustments.
+            RustyViewer 0.3.2 retains more undo history for slider adjustments by counting shared pixel data only once. It also refreshes locked dependencies.
 
             Download the installer for your operating system and review README.md and CHANGELOG.md. Mac packages are Apple Silicon only and have a local signature, without Developer ID signing or notarization. The Mac build targets macOS 27.0 and rejects native libraries requiring newer versions. Windows installers are unsigned and Windows video playback uses the webview.
 
